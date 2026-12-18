@@ -1,0 +1,35 @@
+// B&E Home Care Brand Palette & Design Tokens
+$be-primary-blue: #1975AA;
+$be-primary-blue-dark: #135A84;
+$be-primary-blue-light: #E8F3F9;
+$be-orange-gold: #F39A32;
+$be-orange-gold-dark: #D47E19;
+$be-orange-gold-light: #FEF4E8;
+$be-warm-gold: #B9935B;
+$be-blue-gray: #64858D;
+$be-light-gray: #F4F5F6;
+$be-border-gray: #DDE2E5;
+$be-white: #FFFFFF;
+$be-text-primary: #1E293B;
+$be-text-secondary: #475569;
+$be-text-muted: #64748B;
+$be-success: #15803D;
+$be-success-bg: #DCFCE7;
+$be-warning: #B45309;
+$be-warning-bg: #FEF3C7;
+$be-danger: #B91C1C;
+$be-danger-bg: #FEE2E2;
+
+$be-radius-sm: 6px;
+$be-radius-md: 10px;
+$be-radius-lg: 14px;
+
+$be-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+$be-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
+
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 2px solid $be-orange-gold;
+    outline-offset: 2px;
+  }
+}

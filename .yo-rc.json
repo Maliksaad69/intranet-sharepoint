@@ -1,0 +1,18 @@
+{
+  "@microsoft/generator-sharepoint": {
+    "useGulp": false,
+    "plusBeta": false,
+    "isCreatingSolution": true,
+    "nodeVersion": "26.13.0",
+    "sdksVersions": {},
+    "version": "1.24.1",
+    "libraryName": "be-homecare-intranet",
+    "libraryId": "e99b2f17-6152-4435-b134-dd4d45e0d2b8",
+    "environment": "spo",
+    "packageManager": "npm",
+    "solutionName": "be-homecare-intranet",
+    "solutionShortDescription": "be-homecare-intranet description",
+    "skipFeatureDeployment": true,
+    "componentType": "webpart"
+  }
+}

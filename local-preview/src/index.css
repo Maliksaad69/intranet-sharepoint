@@ -1,0 +1,36 @@
+:root {
+  --be-primary-blue: #1975AA;
+  --be-primary-blue-dark: #135A84;
+  --be-primary-blue-light: #E8F3F9;
+  --be-orange-gold: #F39A32;
+  --be-orange-gold-dark: #D47E19;
+  --be-orange-gold-light: #FEF4E8;
+  --be-warm-gold: #B9935B;
+  --be-blue-gray: #64858D;
+  --be-light-gray: #F4F5F6;
+  --be-border-gray: #DDE2E5;
+  --be-white: #FFFFFF;
+  --be-text-primary: #1E293B;
+  --be-text-secondary: #475569;
+  --be-text-muted: #64748B;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--be-light-gray);
+  color: var(--be-text-primary);
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif;
+  line-height: 1.5;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--be-orange-gold);
+  outline-offset: 2px;
+}

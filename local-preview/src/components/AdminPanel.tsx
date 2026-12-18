@@ -1,0 +1,731 @@
+import { useEffect, useState } from 'react';
+import {
+  apiClient,
+  type IApiAnnouncement,
+  type IApiApplication,
+  type IApiCategory,
+  type IApiCulture,
+  type IApiDocument,
+  type IApiResource,
+  type IApiRoleGroup,
+  type IApiUser
+} from '../api/client';
+
+interface IAdminPanelProps {
+  categories: IApiCategory[];
+  applications: IApiApplication[];
+  announcements: IApiAnnouncement[];
+  culture: IApiCulture | null;
+  resources: IApiResource[];
+  onRefresh: () => Promise<void>;
+}
+
+type AdminTab = 'users' | 'links' | 'culture' | 'announcements' | 'resources' | 'roles' | 'documents';
+
+export function AdminPanel({
+  categories,
+  applications,
+  announcements,
+  culture,
+  resources,
+  onRefresh
+}: IAdminPanelProps) {
+  const [tab, setTab] = useState<AdminTab>('users');
+  const [status, setStatus] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [users, setUsers] = useState<IApiUser[]>([]);
+  const [roles, setRoles] = useState<IApiRoleGroup[]>([]);
+  const [allApps, setAllApps] = useState<IApiApplication[]>(applications);
+  const [allDocs, setAllDocs] = useState<IApiDocument[]>([]);
+
+  // New user form
+  const [newUserEmail, setNewUserEmail] = useState('');
+  const [newUserName, setNewUserName] = useState('');
+  const [newUserPassword, setNewUserPassword] = useState('');
+  const [newUserRoleId, setNewUserRoleId] = useState('');
+
+  // App editor form
+  const [editingAppId, setEditingAppId] = useState<string | null>(null);
+  const [appForm, setAppForm] = useState({
+    name: '',
+    categoryKey: categories[0]?.key || 'daily-operations',
+    url: '',
+    description: '',
+    pendingNote: '',
+    sortOrder: 1,
+    isPendingUrl: false,
+    isEnabled: true
+  });
+
+  // Culture form
+  const [cultureForm, setCultureForm] = useState<IApiCulture | null>(culture);
+
+  // Announcement form
+  const [annForm, setAnnForm] = useState({
+    title: '',
+    shortDescription: '',
+    fullBody: '',
+    publishedDate: new Date().toISOString().split('T')[0],
+    authorName: 'B&E Home Care Administration',
+    isPinned: false
+  });
+
+  // Resource URLs state
+  const [resourceEdits, setResourceEdits] = useState<IApiResource[]>(resources);
+
+  useEffect(() => {
+    setAllApps(applications);
+  }, [applications]);
+
+  useEffect(() => {
+    setCultureForm(culture);
+  }, [culture]);
+
+  useEffect(() => {
+    setResourceEdits(resources);
+  }, [resources]);
+
+  const loadAdminData = async () => {
+    try {
+      const [u, r, a, d] = await Promise.all([
+        apiClient.listUsers(),
+        apiClient.listRoles(),
+        apiClient.listApplications(),
+        apiClient.listAllDocuments()
+      ]);
+      setUsers(u);
+      setRoles(r);
+      setAllApps(a);
+      setAllDocs(d);
+      if (!newUserRoleId && r.length > 0) {
+        setNewUserRoleId(r[0].id);
+      }
+    } catch (err) {
+      setStatus({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Failed to load admin data.'
+      });
+    }
+  };
+
+  useEffect(() => {
+    void loadAdminData();
+  }, []);
+
+  const handleCreateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus(null);
+    try {
+      await apiClient.createUser({
+        email: newUserEmail,
+        fullName: newUserName,
+        password: newUserPassword,
+        roleId: newUserRoleId
+      });
+      setNewUserEmail('');
+      setNewUserName('');
+      setNewUserPassword('');
+      setStatus({ type: 'ok', text: 'User created in PostgreSQL.' });
+      await loadAdminData();
+    } catch (err) {
+      setStatus({ type: 'err', text: err instanceof Error ? err.message : 'Failed to create user.' });
+    }
+  };
+
+  const handleToggleUserActive = async (u: IApiUser) => {
+    setStatus(null);
+    try {
+      await apiClient.updateUser(u.id, { isActive: !u.isActive });
+      setStatus({ type: 'ok', text: `Updated status for ${u.email}.` });
+      await loadAdminData();
+    } catch (err) {
+      setStatus({ type: 'err', text: err instanceof Error ? err.message : 'Failed to update user.' });
+    }
+  };
+
+  const handleSaveApp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus(null);
+    try {
+      if (editingAppId) {
+        await apiClient.updateApplication(editingAppId, appForm);
+        setStatus({ type: 'ok', text: `Updated application "${appForm.name}".` });
+      } else {
+        await apiClient.createApplication(appForm);
+        setStatus({ type: 'ok', text: `Added application "${appForm.name}".` });
+      }
+      setEditingAppId(null);
+      setAppForm({
+        name: '',
+        categoryKey: categories[0]?.key || 'daily-operations',
+        url: '',
+        description: '',
+        pendingNote: '',
+        sortOrder: 1,
+        isPendingUrl: false,
+        isEnabled: true
+      });
+      await loadAdminData();
+      await onRefresh();
+    } catch (err) {
+      setStatus({ type: 'err', text: err instanceof Error ? err.message : 'Failed to save application.' });
+    }
+  };
+
+  const handleDeleteApp = async (app: IApiApplication) => {
+    setStatus(null);
+    try {
+      await apiClient.deleteApplication(app.id);
+      setStatus({ type: 'ok', text: `Deleted "${app.name}".` });
+      await loadAdminData();
+      await onRefresh();
+    } catch (err) {
+      setStatus({ type: 'err', text: err instanceof Error ? err.message : 'Failed to delete application.' });
+    }
+  };
+
+  const handleSaveCulture = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cultureForm) return;
+    setStatus(null);
+    try {
+      await apiClient.updateCulture(cultureForm);
+      setStatus({ type: 'ok', text: 'Updated Mission, Vision & Core Values in PostgreSQL.' });
+      await onRefresh();
+    } catch (err) {
+      setStatus({ type: 'err', text: err instanceof Error ? err.message : 'Failed to update culture content.' });
+    }
+  };
+
+  const handleCreateAnnouncement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus(null);
+    try {
+      await apiClient.createAnnouncement(annForm);
+      setAnnForm({
+        title: '',
+        shortDescription: '',
+        fullBody: '',
+        publishedDate: new Date().toISOString().split('T')[0],
+        authorName: 'B&E Home Care Administration',
+        isPinned: false
+      });
+      setStatus({ type: 'ok', text: 'Published announcement to PostgreSQL.' });
+      await onRefresh();
+    } catch (err) {
+      setStatus({ type: 'err', text: err instanceof Error ? err.message : 'Failed to publish announcement.' });
+    }
+  };
+
+  const handleSaveResource = async (res: IApiResource) => {
+    setStatus(null);
+    try {
+      await apiClient.updateResource(res.id, {
+        url: res.url,
+        isPlaceholderUrl: !res.url.trim()
+      });
+      setStatus({ type: 'ok', text: `Saved resource "${res.title}".` });
+      await onRefresh();
+    } catch (err) {
+      setStatus({ type: 'err', text: err instanceof Error ? err.message : 'Failed to update resource.' });
+    }
+  };
+
+  const handleSaveRole = async (role: IApiRoleGroup) => {
+    setStatus(null);
+    try {
+      await apiClient.updateRole(role.id, {
+        allowedCategoryKeys: role.allowedCategoryKeys,
+        canAccessClientOnboarding: role.canAccessClientOnboarding,
+        canAccessCaregiverOnboarding: role.canAccessCaregiverOnboarding,
+        isAdminRole: role.isAdminRole
+      });
+      setStatus({ type: 'ok', text: `Updated role "${role.name}".` });
+      await loadAdminData();
+      await onRefresh();
+    } catch (err) {
+      setStatus({ type: 'err', text: err instanceof Error ? err.message : 'Failed to update role.' });
+    }
+  };
+
+  return (
+    <section className="section-card">
+      <div className="section-header">
+        <div>
+          <h1 className="section-title" style={{ fontSize: 24 }}>
+            PostgreSQL Admin Center
+          </h1>
+          <p className="section-sub">
+            Manage users, roles, application links, culture content, announcements, resources, and onboarding documents.
+          </p>
+        </div>
+      </div>
+
+      {status && (
+        <div
+          style={{
+            padding: '10px 14px',
+            borderRadius: 6,
+            marginBottom: 16,
+            fontSize: 13,
+            fontWeight: 600,
+            backgroundColor: status.type === 'ok' ? '#DCFCE7' : '#FEE2E2',
+            color: status.type === 'ok' ? '#15803D' : '#B91C1C'
+          }}
+        >
+          {status.text}
+        </div>
+      )}
+
+      <div className="view-tabs" style={{ marginBottom: 20, flexWrap: 'wrap' }}>
+        {(['users', 'links', 'culture', 'announcements', 'resources', 'roles', 'documents'] as AdminTab[]).map(
+          (t) => (
+            <button
+              key={t}
+              type="button"
+              className={`view-tab ${tab === t ? 'active' : ''}`}
+              onClick={() => setTab(t)}
+            >
+              {t === 'users' && 'Users'}
+              {t === 'links' && 'Application Links'}
+              {t === 'culture' && 'Mission & Values'}
+              {t === 'announcements' && 'Announcements'}
+              {t === 'resources' && 'Employee Resources'}
+              {t === 'roles' && 'Roles & Permissions'}
+              {t === 'documents' && 'Documents'}
+            </button>
+          )
+        )}
+      </div>
+
+      {tab === 'users' && (
+        <div className="mv-grid">
+          <form onSubmit={(e) => void handleCreateUser(e)} className="culture-card">
+            <h3 style={{ marginTop: 0 }}>Create Employee Account</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <input
+                className="erc-search-input"
+                style={{ paddingLeft: 12 }}
+                type="text"
+                placeholder="Full Name"
+                value={newUserName}
+                onChange={(e) => setNewUserName(e.target.value)}
+                required
+              />
+              <input
+                className="erc-search-input"
+                style={{ paddingLeft: 12 }}
+                type="email"
+                placeholder="Email address"
+                value={newUserEmail}
+                onChange={(e) => setNewUserEmail(e.target.value)}
+                required
+              />
+              <input
+                className="erc-search-input"
+                style={{ paddingLeft: 12 }}
+                type="password"
+                placeholder="Initial Password (min 6 chars)"
+                value={newUserPassword}
+                onChange={(e) => setNewUserPassword(e.target.value)}
+                minLength={6}
+                required
+              />
+              <select
+                className="erc-search-input"
+                style={{ paddingLeft: 12 }}
+                value={newUserRoleId}
+                onChange={(e) => setNewUserRoleId(e.target.value)}
+              >
+                {roles.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+              <button type="submit" className="btn-primary">
+                Create User
+              </button>
+            </div>
+          </form>
+
+          <div className="culture-card">
+            <h3 style={{ marginTop: 0 }}>Existing Users ({users.length})</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 360, overflowY: 'auto' }}>
+              {users.map((u) => (
+                <div key={u.id} className="app-row">
+                  <div>
+                    <strong>{u.fullName}</strong> ({u.role?.name})
+                    <div style={{ fontSize: 12, color: '#64748B' }}>
+                      {u.email} • {u.isActive ? 'Active' : 'Disabled'}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button
+                      type="button"
+                      className="btn-outline"
+                      onClick={() => void handleToggleUserActive(u)}
+                    >
+                      {u.isActive ? 'Disable' : 'Enable'}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'links' && (
+        <div className="mv-grid">
+          <form onSubmit={(e) => void handleSaveApp(e)} className="culture-card">
+            <h3 style={{ marginTop: 0 }}>
+              {editingAppId ? 'Edit Application Link' : 'Add Application Link'}
+            </h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <input
+                className="erc-search-input"
+                style={{ paddingLeft: 12 }}
+                type="text"
+                placeholder="Application Name"
+                value={appForm.name}
+                onChange={(e) => setAppForm({ ...appForm, name: e.target.value })}
+                required
+              />
+              <select
+                className="erc-search-input"
+                style={{ paddingLeft: 12 }}
+                value={appForm.categoryKey}
+                onChange={(e) => setAppForm({ ...appForm, categoryKey: e.target.value })}
+              >
+                {categories.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                className="erc-search-input"
+                style={{ paddingLeft: 12 }}
+                type="text"
+                placeholder="https://..."
+                value={appForm.url}
+                onChange={(e) => setAppForm({ ...appForm, url: e.target.value })}
+              />
+              <input
+                className="erc-search-input"
+                style={{ paddingLeft: 12 }}
+                type="text"
+                placeholder="Description"
+                value={appForm.description}
+                onChange={(e) => setAppForm({ ...appForm, description: e.target.value })}
+              />
+              <input
+                className="erc-search-input"
+                style={{ paddingLeft: 12 }}
+                type="number"
+                placeholder="Sort Order"
+                value={appForm.sortOrder}
+                onChange={(e) => setAppForm({ ...appForm, sortOrder: Number(e.target.value) || 1 })}
+              />
+              <label style={{ fontSize: 13 }}>
+                <input
+                  type="checkbox"
+                  checked={appForm.isPendingUrl}
+                  onChange={(e) => setAppForm({ ...appForm, isPendingUrl: e.target.checked })}
+                />{' '}
+                URL Pending Confirmation
+              </label>
+              <label style={{ fontSize: 13 }}>
+                <input
+                  type="checkbox"
+                  checked={appForm.isEnabled}
+                  onChange={(e) => setAppForm({ ...appForm, isEnabled: e.target.checked })}
+                />{' '}
+                Enabled
+              </label>
+              <button type="submit" className="btn-primary">
+                {editingAppId ? 'Update Application' : 'Add Application'}
+              </button>
+            </div>
+          </form>
+
+          <div className="culture-card">
+            <h3 style={{ marginTop: 0 }}>Directory Links ({allApps.length})</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 420, overflowY: 'auto' }}>
+              {allApps.map((app) => (
+                <div key={app.id} className="app-row">
+                  <div style={{ minWidth: 0 }}>
+                    <strong>{app.name}</strong>
+                    <div style={{ fontSize: 12, color: '#64748B', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {app.url || 'Pending URL'} • {app.isEnabled ? 'Enabled' : 'Disabled'}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button
+                      type="button"
+                      className="btn-outline"
+                      onClick={() => {
+                        setEditingAppId(app.id);
+                        setAppForm({
+                          name: app.name,
+                          categoryKey: app.categoryKey,
+                          url: app.url,
+                          description: app.description,
+                          pendingNote: app.pendingNote,
+                          sortOrder: app.sortOrder,
+                          isPendingUrl: app.isPendingUrl,
+                          isEnabled: app.isEnabled
+                        });
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-outline"
+                      onClick={() => void handleDeleteApp(app)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'culture' && cultureForm && (
+        <form onSubmit={(e) => void handleSaveCulture(e)} className="culture-card">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <label style={{ fontSize: 13 }}>
+              <input
+                type="checkbox"
+                checked={cultureForm.isPlaceholder}
+                onChange={(e) =>
+                  setCultureForm({ ...cultureForm, isPlaceholder: e.target.checked })
+                }
+              />{' '}
+              Mark as placeholder wording
+            </label>
+            <label>
+              <strong>Mission</strong>
+              <textarea
+                className="erc-search-input"
+                style={{ paddingLeft: 12, minHeight: 80 }}
+                value={cultureForm.missionText}
+                onChange={(e) => setCultureForm({ ...cultureForm, missionText: e.target.value })}
+              />
+            </label>
+            <label>
+              <strong>Vision</strong>
+              <textarea
+                className="erc-search-input"
+                style={{ paddingLeft: 12, minHeight: 80 }}
+                value={cultureForm.visionText}
+                onChange={(e) => setCultureForm({ ...cultureForm, visionText: e.target.value })}
+              />
+            </label>
+            <button type="submit" className="btn-primary" style={{ alignSelf: 'flex-start' }}>
+              Save Culture Content
+            </button>
+          </div>
+        </form>
+      )}
+
+      {tab === 'announcements' && (
+        <div className="mv-grid">
+          <form onSubmit={(e) => void handleCreateAnnouncement(e)} className="culture-card">
+            <h3 style={{ marginTop: 0 }}>Publish Announcement</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <input
+                className="erc-search-input"
+                style={{ paddingLeft: 12 }}
+                type="text"
+                placeholder="Announcement Title"
+                value={annForm.title}
+                onChange={(e) => setAnnForm({ ...annForm, title: e.target.value })}
+                required
+              />
+              <textarea
+                className="erc-search-input"
+                style={{ paddingLeft: 12, minHeight: 70 }}
+                placeholder="Short Description"
+                value={annForm.shortDescription}
+                onChange={(e) => setAnnForm({ ...annForm, shortDescription: e.target.value })}
+                required
+              />
+              <input
+                className="erc-search-input"
+                style={{ paddingLeft: 12 }}
+                type="text"
+                placeholder="Author Name"
+                value={annForm.authorName}
+                onChange={(e) => setAnnForm({ ...annForm, authorName: e.target.value })}
+              />
+              <button type="submit" className="btn-primary">
+                Publish Announcement
+              </button>
+            </div>
+          </form>
+
+          <div className="culture-card">
+            <h3 style={{ marginTop: 0 }}>Announcements ({announcements.length})</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {announcements.map((a) => (
+                <div key={a.id} className="app-row">
+                  <div>
+                    <strong>{a.title}</strong>
+                    <div style={{ fontSize: 12, color: '#64748B' }}>
+                      {a.publishedDate} • {a.authorName}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={() => void apiClient.deleteAnnouncement(a.id).then(onRefresh)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'resources' && (
+        <div className="culture-card">
+          <h3 style={{ marginTop: 0 }}>Employee Resource Links</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {resourceEdits.map((res, idx) => (
+              <div key={res.id} className="app-row">
+                <strong style={{ minWidth: 180 }}>{res.title}</strong>
+                <input
+                  className="erc-search-input"
+                  style={{ paddingLeft: 12 }}
+                  type="text"
+                  placeholder="https://..."
+                  value={res.url}
+                  onChange={(e) => {
+                    const copy = [...resourceEdits];
+                    copy[idx] = { ...res, url: e.target.value };
+                    setResourceEdits(copy);
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => void handleSaveResource(resourceEdits[idx])}
+                >
+                  Save
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === 'roles' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {roles.map((role, idx) => (
+            <div key={role.id} className="culture-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <strong>{role.name}</strong>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => void handleSaveRole(roles[idx])}
+                >
+                  Save Role
+                </button>
+              </div>
+              <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 13 }}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={role.canAccessClientOnboarding}
+                    onChange={(e) => {
+                      const copy = [...roles];
+                      copy[idx] = { ...role, canAccessClientOnboarding: e.target.checked };
+                      setRoles(copy);
+                    }}
+                  />{' '}
+                  Client Onboarding Access
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={role.canAccessCaregiverOnboarding}
+                    onChange={(e) => {
+                      const copy = [...roles];
+                      copy[idx] = { ...role, canAccessCaregiverOnboarding: e.target.checked };
+                      setRoles(copy);
+                    }}
+                  />{' '}
+                  Caregiver Onboarding Access
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={role.isAdminRole}
+                    onChange={(e) => {
+                      const copy = [...roles];
+                      copy[idx] = { ...role, isAdminRole: e.target.checked };
+                      setRoles(copy);
+                    }}
+                  />{' '}
+                  Admin Panel Access
+                </label>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === 'documents' && (
+        <div className="culture-card">
+          <h3 style={{ marginTop: 0 }}>Onboarding Document Templates ({allDocs.length})</h3>
+          <div style={{ overflowX: 'auto', maxHeight: 420 }}>
+            <table className="doc-table">
+              <thead>
+                <tr>
+                  <th>Center</th>
+                  <th>Category</th>
+                  <th>Title</th>
+                  <th>Status</th>
+                  <th>Version</th>
+                  <th>Retired</th>
+                </tr>
+              </thead>
+              <tbody>
+                {allDocs.map((doc) => (
+                  <tr key={doc.id}>
+                    <td>{doc.center}</td>
+                    <td>{doc.category}</td>
+                    <td>{doc.title}</td>
+                    <td>{doc.requiredStatus}</td>
+                    <td>{doc.version}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn-outline"
+                        onClick={() =>
+                          void apiClient
+                            .updateDocument(doc.id, { isRetired: !doc.isRetired })
+                            .then(loadAdminData)
+                        }
+                      >
+                        {doc.isRetired ? 'Restore' : 'Retire'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
