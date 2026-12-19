@@ -189,6 +189,10 @@ export const apiClient = {
     request<IApiResource>(`/admin/resources/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
 
   listAllDocuments: () => request<IApiDocument[]>('/admin/documents'),
+  createDocument: (payload: Partial<IApiDocument>) =>
+    request<IApiDocument>('/admin/documents', { method: 'POST', body: JSON.stringify(payload) }),
   updateDocument: (id: string, payload: Partial<IApiDocument>) =>
-    request<IApiDocument>(`/admin/documents/${id}`, { method: 'PATCH', body: JSON.stringify(payload) })
+    request<IApiDocument>(`/admin/documents/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteDocument: (id: string) =>
+    request<{ deleted: boolean }>(`/admin/documents/${id}`, { method: 'DELETE' })
 };

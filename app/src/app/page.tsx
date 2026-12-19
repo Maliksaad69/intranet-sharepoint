@@ -38,6 +38,7 @@ import { AdminPanel } from '@/components/AdminPanel';
 type PageView = 'home' | 'client-onboarding' | 'caregiver-onboarding' | 'admin';
 
 const CLIENT_CATEGORIES = [
+  'Client Agreement Forms',
   'Intake & Referral',
   'Admission',
   'Private Pay',
@@ -46,6 +47,7 @@ const CLIENT_CATEGORIES = [
 ];
 
 const CAREGIVER_CATEGORIES = [
+  'Job Application',
   'Application',
   'Credentials',
   'Agreements',
@@ -76,7 +78,7 @@ export default function HomePage() {
     () => new Set(['daily-operations'])
   );
   const [expandedDocCats, setExpandedDocCats] = useState<Set<string>>(
-    () => new Set(['Intake & Referral', 'Application'])
+    () => new Set(['Client Agreement Forms', 'Job Application', 'Intake & Referral', 'Application'])
   );
 
   const loadBootstrap = useCallback(async () => {
@@ -795,7 +797,14 @@ export default function HomePage() {
             )}
 
             <div className="accordion-stack">
-              {(activePage === 'client-onboarding' ? CLIENT_CATEGORIES : CAREGIVER_CATEGORIES).map(
+              {(() => {
+                const baseCats =
+                  activePage === 'client-onboarding' ? CLIENT_CATEGORIES : CAREGIVER_CATEGORIES;
+                const extraCats = Array.from(
+                  new Set(documents.map((d) => d.category))
+                ).filter((c) => baseCats.indexOf(c) === -1);
+                return [...baseCats, ...extraCats];
+              })().map(
                 (cat) => {
                   const docs = documents.filter((d) => d.category === cat);
                   const isExpanded = expandedDocCats.has(cat);
@@ -836,10 +845,14 @@ export default function HomePage() {
                                 <th>Version</th>
                                 <th>Owner</th>
                                 <th>Approval Date</th>
+                                <th>Link / Actions</th>
                               </tr>
                             </thead>
                             <tbody>
-                              {docs.map((doc) => (
+                              {docs.map((doc) => {
+                                const primaryUrl = doc.onlineFormUrl || doc.fileUrl || doc.eSignUrl || doc.secureSendUrl;
+                                const isProtocolLink = primaryUrl.startsWith('tel:') || primaryUrl.startsWith('mailto:');
+                                return (
                                 <tr key={doc.id}>
                                   <td>
                                     <strong>{doc.title}</strong>
@@ -851,8 +864,25 @@ export default function HomePage() {
                                   <td>{doc.version}</td>
                                   <td>{doc.owner}</td>
                                   <td>{doc.approvalDate}</td>
+                                  <td>
+                                    {primaryUrl ? (
+                                      <a
+                                        href={primaryUrl}
+                                        target={isProtocolLink ? undefined : '_blank'}
+                                        rel={isProtocolLink ? undefined : 'noopener noreferrer'}
+                                        className="app-link"
+                                        style={{ whiteSpace: 'nowrap' }}
+                                      >
+                                        {doc.eSignUrl && !doc.fileUrl ? 'Open Form / Sign' : 'Open Link'}{' '}
+                                        <ExternalLink size={12} />
+                                      </a>
+                                    ) : (
+                                      <span style={{ fontSize: 12, color: '#64748B' }}>—</span>
+                                    )}
+                                  </td>
                                 </tr>
-                              ))}
+                                );
+                              })}
                             </tbody>
                           </table>
                         </div>
