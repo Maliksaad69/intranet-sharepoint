@@ -120,37 +120,7 @@ export function AdminPanel({
         .then(setUsers)
         .catch(() => undefined);
     }, 10000);
-    const handleCreateDocument = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setStatus(null);
-    try {
-      await apiClient.createDocument({
-        center: docForm.center,
-        category: docForm.category,
-        title: docForm.title,
-        fileUrl: docForm.url,
-        onlineFormUrl: docForm.url,
-        requiredStatus: docForm.requiredStatus,
-        owner: docForm.owner,
-        notes: docForm.notes
-      });
-      setDocForm({
-        ...docForm,
-        title: '',
-        url: '',
-        notes: ''
-      });
-      setStatus({ type: 'ok', text: `Added "${docForm.title}" to ${docForm.center}.` });
-      await loadAdminData();
-    } catch (err) {
-      setStatus({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'Failed to add document link.'
-      });
-    }
-  };
-
-  return () => window.clearInterval(interval);
+    return () => window.clearInterval(interval);
   }, []);
 
   const onlineCount = users.filter((u) => u.isOnline).length;
