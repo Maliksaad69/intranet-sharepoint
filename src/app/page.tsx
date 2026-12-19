@@ -38,6 +38,7 @@ import { AdminPanel } from '@/components/AdminPanel';
 type PageView = 'home' | 'client-onboarding' | 'caregiver-onboarding' | 'admin';
 
 const CLIENT_CATEGORIES = [
+  'Client Agreement Forms',
   'Intake & Referral',
   'Admission',
   'Private Pay',
@@ -46,6 +47,7 @@ const CLIENT_CATEGORIES = [
 ];
 
 const CAREGIVER_CATEGORIES = [
+  'Job Application',
   'Application',
   'Credentials',
   'Agreements',
@@ -76,7 +78,7 @@ export default function HomePage() {
     () => new Set(['daily-operations'])
   );
   const [expandedDocCats, setExpandedDocCats] = useState<Set<string>>(
-    () => new Set(['Intake & Referral', 'Application'])
+    () => new Set(['Client Agreement Forms', 'Job Application', 'Intake & Referral', 'Application'])
   );
 
   const loadBootstrap = useCallback(async () => {
@@ -98,6 +100,15 @@ export default function HomePage() {
   useEffect(() => {
     void loadBootstrap();
   }, [loadBootstrap]);
+
+  useEffect(() => {
+    if (authState !== 'authenticated') return;
+    apiClient.heartbeat().catch(() => undefined);
+    const interval = window.setInterval(() => {
+      apiClient.heartbeat().catch(() => undefined);
+    }, 20000);
+    return () => window.clearInterval(interval);
+  }, [authState]);
 
   useEffect(() => {
     if (authState !== 'authenticated') return;
@@ -129,6 +140,22 @@ export default function HomePage() {
     setCurrentUser(null);
     setActivePage('home');
     setAuthState('login');
+  };
+
+  const openDailyOperations = () => {
+    setActivePage('home');
+    setViewMode('all');
+    setExpandedCategories((prev) => {
+      const next = new Set(prev);
+      next.add('daily-operations');
+      return next;
+    });
+    window.setTimeout(() => {
+      const el = document.getElementById('category-daily-operations');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 50);
   };
 
   const toggleFavorite = async (appId: string) => {
@@ -324,6 +351,13 @@ export default function HomePage() {
               onClick={() => setActivePage('home')}
             >
               <Home size={15} /> Homepage
+            </button>
+            <button
+              type="button"
+              className="erc-nav-btn"
+              onClick={openDailyOperations}
+            >
+              <Shield size={15} /> Daily Operations &amp; Communication
             </button>
             <button
               type="button"
@@ -540,7 +574,12 @@ export default function HomePage() {
                     if (normalizedQuery && apps.length === 0) return null;
                     const isExpanded = normalizedQuery ? true : expandedCategories.has(cat.key);
                     return (
-                      <div key={cat.key} className="cat-box">
+                      <div
+                        key={cat.key}
+                        id={`category-${cat.key}`}
+                        className="cat-box"
+                        style={{ scrollMarginTop: 120 }}
+                      >
                         <button
                           type="button"
                           className="cat-header"
@@ -758,7 +797,14 @@ export default function HomePage() {
             )}
 
             <div className="accordion-stack">
-              {(activePage === 'client-onboarding' ? CLIENT_CATEGORIES : CAREGIVER_CATEGORIES).map(
+              {(() => {
+                const baseCats =
+                  activePage === 'client-onboarding' ? CLIENT_CATEGORIES : CAREGIVER_CATEGORIES;
+                const extraCats = Array.from(
+                  new Set(documents.map((d) => d.category))
+                ).filter((c) => baseCats.indexOf(c) === -1);
+                return [...baseCats, ...extraCats];
+              })().map(
                 (cat) => {
                   const docs = documents.filter((d) => d.category === cat);
                   const isExpanded = expandedDocCats.has(cat);
@@ -799,10 +845,14 @@ export default function HomePage() {
                                 <th>Version</th>
                                 <th>Owner</th>
                                 <th>Approval Date</th>
+                                <th>Link / Actions</th>
                               </tr>
                             </thead>
                             <tbody>
-                              {docs.map((doc) => (
+                              {docs.map((doc) => {
+                                const primaryUrl = doc.onlineFormUrl || doc.fileUrl || doc.eSignUrl || doc.secureSendUrl;
+                                const isProtocolLink = primaryUrl.startsWith('tel:') || primaryUrl.startsWith('mailto:');
+                                return (
                                 <tr key={doc.id}>
                                   <td>
                                     <strong>{doc.title}</strong>
@@ -814,8 +864,25 @@ export default function HomePage() {
                                   <td>{doc.version}</td>
                                   <td>{doc.owner}</td>
                                   <td>{doc.approvalDate}</td>
+                                  <td>
+                                    {primaryUrl ? (
+                                      <a
+                                        href={primaryUrl}
+                                        target={isProtocolLink ? undefined : '_blank'}
+                                        rel={isProtocolLink ? undefined : 'noopener noreferrer'}
+                                        className="app-link"
+                                        style={{ whiteSpace: 'nowrap' }}
+                                      >
+                                        {doc.eSignUrl && !doc.fileUrl ? 'Open Form / Sign' : 'Open Link'}{' '}
+                                        <ExternalLink size={12} />
+                                      </a>
+                                    ) : (
+                                      <span style={{ fontSize: 12, color: '#64748B' }}>—</span>
+                                    )}
+                                  </td>
                                 </tr>
-                              ))}
+                                );
+                              })}
                             </tbody>
                           </table>
                         </div>

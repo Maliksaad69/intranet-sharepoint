@@ -67,6 +67,16 @@ export function AdminPanel({
   });
   const [resourceEdits, setResourceEdits] = useState<IApiResource[]>(resources);
 
+  const [docForm, setDocForm] = useState({
+    center: 'ClientOnboarding',
+    category: 'Client Agreement Forms',
+    title: '',
+    url: '',
+    requiredStatus: 'Required',
+    owner: 'Intake Team',
+    notes: ''
+  });
+
   useEffect(() => {
     setAllApps(applications);
   }, [applications]);
@@ -104,7 +114,16 @@ export function AdminPanel({
 
   useEffect(() => {
     void loadAdminData();
+    const interval = window.setInterval(() => {
+      apiClient
+        .listUsers()
+        .then(setUsers)
+        .catch(() => undefined);
+    }, 10000);
+    return () => window.clearInterval(interval);
   }, []);
+
+  const onlineCount = users.filter((u) => u.isOnline).length;
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -242,6 +261,36 @@ export function AdminPanel({
     }
   };
 
+  const handleCreateDocument = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus(null);
+    try {
+      await apiClient.createDocument({
+        center: docForm.center,
+        category: docForm.category,
+        title: docForm.title,
+        fileUrl: docForm.url,
+        onlineFormUrl: docForm.url,
+        requiredStatus: docForm.requiredStatus,
+        owner: docForm.owner,
+        notes: docForm.notes
+      });
+      setDocForm({
+        ...docForm,
+        title: '',
+        url: '',
+        notes: ''
+      });
+      setStatus({ type: 'ok', text: `Added "${docForm.title}" to ${docForm.center}.` });
+      await loadAdminData();
+    } catch (err) {
+      setStatus({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Failed to add document link.'
+      });
+    }
+  };
+
   return (
     <section className="section-card">
       <div className="section-header">
@@ -280,7 +329,7 @@ export function AdminPanel({
               className={`view-tab ${tab === t ? 'active' : ''}`}
               onClick={() => setTab(t)}
             >
-              {t === 'users' && 'Users'}
+              {t === 'users' && `Users (${onlineCount} online)`}
               {t === 'links' && 'Application Links'}
               {t === 'culture' && 'Mission & Values'}
               {t === 'announcements' && 'Announcements'}
@@ -344,14 +393,48 @@ export function AdminPanel({
           </form>
 
           <div className="culture-card">
-            <h3 style={{ marginTop: 0 }}>Existing Users ({users.length})</h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 8, flexWrap: 'wrap' }}>
+              <h3 style={{ margin: 0 }}>Existing Users ({users.length})</h3>
+              <span
+                style={{
+                  fontSize: 12,
+                  fontWeight: 700,
+                  padding: '3px 10px',
+                  borderRadius: 999,
+                  backgroundColor: onlineCount > 0 ? '#DCFCE7' : '#F4F5F6',
+                  color: onlineCount > 0 ? '#15803D' : '#64748B'
+                }}
+              >
+                ● {onlineCount} Online Now
+              </span>
+            </div>
+            <div style={{ fontSize: 11, color: '#64748B', marginBottom: 10 }}>
+              Live status refreshes automatically every 10 seconds.
+            </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 360, overflowY: 'auto' }}>
               {users.map((u) => (
                 <div key={u.id} className="app-row">
                   <div>
-                    <strong>{u.fullName}</strong> ({u.role?.name})
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <strong>{u.fullName}</strong> ({u.role?.name})
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          padding: '1px 8px',
+                          borderRadius: 999,
+                          backgroundColor: u.isOnline ? '#DCFCE7' : '#F4F5F6',
+                          color: u.isOnline ? '#15803D' : '#64748B'
+                        }}
+                      >
+                        {u.isOnline ? '● Online' : '● Offline'}
+                      </span>
+                    </div>
                     <div style={{ fontSize: 12, color: '#64748B' }}>
                       {u.email} • {u.isActive ? 'Active' : 'Disabled'}
+                      {u.lastSeenAt
+                        ? ` • Last seen ${new Date(u.lastSeenAt).toLocaleString()}`
+                        : ' • Never logged in'}
                     </div>
                   </div>
                   <button
@@ -677,45 +760,149 @@ export function AdminPanel({
       )}
 
       {tab === 'documents' && (
-        <div className="culture-card">
-          <h3 style={{ marginTop: 0 }}>Onboarding Document Templates ({allDocs.length})</h3>
-          <div style={{ overflowX: 'auto', maxHeight: 420 }}>
-            <table className="doc-table">
-              <thead>
-                <tr>
-                  <th>Center</th>
-                  <th>Category</th>
-                  <th>Title</th>
-                  <th>Status</th>
-                  <th>Version</th>
-                  <th>Retired</th>
-                </tr>
-              </thead>
-              <tbody>
-                {allDocs.map((doc) => (
-                  <tr key={doc.id}>
-                    <td>{doc.center}</td>
-                    <td>{doc.category}</td>
-                    <td>{doc.title}</td>
-                    <td>{doc.requiredStatus}</td>
-                    <td>{doc.version}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn-outline"
-                        onClick={() =>
-                          void apiClient
-                            .updateDocument(doc.id, { isRetired: !doc.isRetired })
-                            .then(loadAdminData)
-                        }
-                      >
-                        {doc.isRetired ? 'Restore' : 'Retire'}
-                      </button>
-                    </td>
+        <div className="mv-grid" style={{ gridTemplateColumns: '1fr' }}>
+          <form onSubmit={(e) => void handleCreateDocument(e)} className="culture-card">
+            <h3 style={{ marginTop: 0 }}>Add Onboarding Document / Link</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+              <select
+                className="erc-search-input"
+                style={{ paddingLeft: 12 }}
+                value={docForm.center}
+                onChange={(e) =>
+                  setDocForm({
+                    ...docForm,
+                    center: e.target.value,
+                    category:
+                      e.target.value === 'ClientOnboarding'
+                        ? 'Client Agreement Forms'
+                        : 'Job Application'
+                  })
+                }
+              >
+                <option value="ClientOnboarding">Client Onboarding Center</option>
+                <option value="CaregiverOnboarding">Caregiver Recruitment &amp; Onboarding</option>
+              </select>
+              <input
+                className="erc-search-input"
+                style={{ paddingLeft: 12 }}
+                type="text"
+                placeholder="Category (e.g. Client Agreement Forms, Job Application)"
+                value={docForm.category}
+                onChange={(e) => setDocForm({ ...docForm, category: e.target.value })}
+                required
+              />
+              <input
+                className="erc-search-input"
+                style={{ paddingLeft: 12 }}
+                type="text"
+                placeholder="Document / Link Title"
+                value={docForm.title}
+                onChange={(e) => setDocForm({ ...docForm, title: e.target.value })}
+                required
+              />
+              <input
+                className="erc-search-input"
+                style={{ paddingLeft: 12 }}
+                type="text"
+                placeholder="https://... or tel:... or mailto:..."
+                value={docForm.url}
+                onChange={(e) => setDocForm({ ...docForm, url: e.target.value })}
+                required
+              />
+              <select
+                className="erc-search-input"
+                style={{ paddingLeft: 12 }}
+                value={docForm.requiredStatus}
+                onChange={(e) => setDocForm({ ...docForm, requiredStatus: e.target.value })}
+              >
+                <option value="Required">Required</option>
+                <option value="Optional">Optional</option>
+                <option value="As Applicable">As Applicable</option>
+              </select>
+              <input
+                className="erc-search-input"
+                style={{ paddingLeft: 12 }}
+                type="text"
+                placeholder="Owner (e.g. Intake Team, HR)"
+                value={docForm.owner}
+                onChange={(e) => setDocForm({ ...docForm, owner: e.target.value })}
+              />
+            </div>
+            <div style={{ display: 'flex', gap: 10, marginTop: 10, flexWrap: 'wrap' }}>
+              <input
+                className="erc-search-input"
+                style={{ paddingLeft: 12, flex: 1, minWidth: 220 }}
+                type="text"
+                placeholder="Notes (optional)"
+                value={docForm.notes}
+                onChange={(e) => setDocForm({ ...docForm, notes: e.target.value })}
+              />
+              <button type="submit" className="btn-primary">
+                Add Link / Document
+              </button>
+            </div>
+          </form>
+
+          <div className="culture-card">
+            <h3 style={{ marginTop: 0 }}>Onboarding Document Templates ({allDocs.length})</h3>
+            <div style={{ overflowX: 'auto', maxHeight: 420 }}>
+              <table className="doc-table">
+                <thead>
+                  <tr>
+                    <th>Center</th>
+                    <th>Category</th>
+                    <th>Title</th>
+                    <th>Link</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {allDocs.map((doc) => {
+                    const url = doc.onlineFormUrl || doc.fileUrl || doc.eSignUrl || doc.secureSendUrl;
+                    return (
+                    <tr key={doc.id}>
+                      <td>{doc.center}</td>
+                      <td>{doc.category}</td>
+                      <td>{doc.title}</td>
+                      <td>
+                        {url ? (
+                          <a href={url} target="_blank" rel="noopener noreferrer" className="app-link">
+                            Open
+                          </a>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td>{doc.requiredStatus}</td>
+                      <td style={{ display: 'flex', gap: 6 }}>
+                        <button
+                          type="button"
+                          className="btn-outline"
+                          onClick={() =>
+                            void apiClient
+                              .updateDocument(doc.id, { isRetired: !doc.isRetired })
+                              .then(loadAdminData)
+                          }
+                        >
+                          {doc.isRetired ? 'Restore' : 'Retire'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-outline"
+                          onClick={() =>
+                            void apiClient.deleteDocument(doc.id).then(loadAdminData)
+                          }
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

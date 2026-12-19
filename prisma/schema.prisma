@@ -26,6 +26,8 @@ model User {
   fullName     String
   passwordHash String
   isActive     Boolean        @default(true)
+  isLoggedIn   Boolean        @default(false)
+  lastSeenAt   DateTime?
   roleId       String
   role         RoleGroup      @relation(fields: [roleId], references: [id])
   favorites    UserFavorite[]

@@ -27,6 +27,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: 'Invalid email or password.' }, { status: 401 });
     }
 
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { isLoggedIn: true, lastSeenAt: new Date() }
+    });
+
     const token = await signAccessToken(user.id, user.email);
     const response = NextResponse.json({
       user: {

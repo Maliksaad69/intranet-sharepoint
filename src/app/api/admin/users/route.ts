@@ -13,13 +13,22 @@ export async function GET() {
       email: true,
       fullName: true,
       isActive: true,
+      isLoggedIn: true,
+      lastSeenAt: true,
       roleId: true,
       role: true,
       createdAt: true
     },
     orderBy: { createdAt: 'desc' }
   });
-  return NextResponse.json(users);
+
+  const onlineThreshold = Date.now() - 60 * 1000;
+  const usersWithStatus = users.map((u: typeof users[number]) => ({
+    ...u,
+    isOnline: Boolean(u.isLoggedIn && u.lastSeenAt && new Date(u.lastSeenAt).getTime() >= onlineThreshold)
+  }));
+
+  return NextResponse.json(usersWithStatus);
 }
 
 export async function POST(req: Request) {

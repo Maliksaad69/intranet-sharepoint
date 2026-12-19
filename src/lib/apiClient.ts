@@ -13,6 +13,9 @@ export interface IApiUser {
   email: string;
   fullName: string;
   isActive?: boolean;
+  isLoggedIn?: boolean;
+  isOnline?: boolean;
+  lastSeenAt?: string | null;
   roleId?: string;
   role: IApiRoleGroup;
 }
@@ -148,6 +151,7 @@ export const apiClient = {
       body: JSON.stringify({ email, password })
     }),
   logout: () => request<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
+  heartbeat: () => request<{ ok: boolean }>('/auth/heartbeat', { method: 'POST' }),
   getBootstrap: () => request<IBootstrapResponse>('/intranet/bootstrap'),
   toggleFavorite: (appId: string) =>
     request<{ favoriteAppIds: string[] }>(`/intranet/favorites/${appId}/toggle`, {
@@ -185,6 +189,10 @@ export const apiClient = {
     request<IApiResource>(`/admin/resources/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
 
   listAllDocuments: () => request<IApiDocument[]>('/admin/documents'),
+  createDocument: (payload: Partial<IApiDocument>) =>
+    request<IApiDocument>('/admin/documents', { method: 'POST', body: JSON.stringify(payload) }),
   updateDocument: (id: string, payload: Partial<IApiDocument>) =>
-    request<IApiDocument>(`/admin/documents/${id}`, { method: 'PATCH', body: JSON.stringify(payload) })
+    request<IApiDocument>(`/admin/documents/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteDocument: (id: string) =>
+    request<{ deleted: boolean }>(`/admin/documents/${id}`, { method: 'DELETE' })
 };
