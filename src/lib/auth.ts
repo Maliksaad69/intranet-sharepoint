@@ -69,7 +69,7 @@ export async function requireAdmin() {
     return {
       user: null,
       errorResponse: NextResponse.json(
-        { message: 'Administrator role (Management or IT) is required.' },
+        { message: 'Administrator role is required.' },
         { status: 403 }
       )
     };

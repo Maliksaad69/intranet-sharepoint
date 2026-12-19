@@ -105,17 +105,78 @@ export const SEED_APPLICATIONS = [
 ];
 
 export const SEED_ROLES = [
-  { roleName: 'Office Staff', allowedCategoryIds: ['daily-operations', 'hr-payroll-accounting', 'insurance-payer-portals', 'compliance-regulatory'], allowedResourceKeys: ['training-academy', 'policies-sops', 'employee-directory', 'forms-requests', 'it-support', 'company-calendar', 'announcements'], canAccessClientOnboarding: true, canAccessCaregiverOnboarding: true, isAdminRole: false },
-  { roleName: 'Virtual Staff', allowedCategoryIds: ['daily-operations', 'insurance-payer-portals'], allowedResourceKeys: ['training-academy', 'policies-sops', 'employee-directory', 'forms-requests', 'it-support', 'company-calendar', 'announcements'], canAccessClientOnboarding: true, canAccessCaregiverOnboarding: false, isAdminRole: false },
-  { roleName: 'Virtual Assistants', allowedCategoryIds: ['daily-operations', 'insurance-payer-portals'], allowedResourceKeys: ['training-academy', 'policies-sops', 'employee-directory', 'forms-requests', 'it-support', 'company-calendar', 'announcements'], canAccessClientOnboarding: true, canAccessCaregiverOnboarding: false, isAdminRole: false },
-  { roleName: 'Intake', allowedCategoryIds: ['daily-operations', 'insurance-payer-portals', 'compliance-regulatory'], allowedResourceKeys: ['training-academy', 'policies-sops', 'employee-directory', 'forms-requests', 'it-support', 'company-calendar', 'announcements'], canAccessClientOnboarding: true, canAccessCaregiverOnboarding: false, isAdminRole: false },
-  { roleName: 'Scheduling', allowedCategoryIds: ['daily-operations', 'insurance-payer-portals'], allowedResourceKeys: ['training-academy', 'policies-sops', 'employee-directory', 'forms-requests', 'it-support', 'company-calendar', 'announcements'], canAccessClientOnboarding: true, canAccessCaregiverOnboarding: true, isAdminRole: false },
-  { roleName: 'HR', allowedCategoryIds: ['daily-operations', 'hr-payroll-accounting', 'compliance-regulatory'], allowedResourceKeys: ['training-academy', 'policies-sops', 'employee-directory', 'forms-requests', 'it-support', 'company-calendar', 'announcements'], canAccessClientOnboarding: false, canAccessCaregiverOnboarding: true, isAdminRole: false },
-  { roleName: 'Billing', allowedCategoryIds: ['daily-operations', 'hr-payroll-accounting', 'insurance-payer-portals', 'compliance-regulatory'], allowedResourceKeys: ['training-academy', 'policies-sops', 'employee-directory', 'forms-requests', 'it-support', 'company-calendar', 'announcements'], canAccessClientOnboarding: true, canAccessCaregiverOnboarding: false, isAdminRole: false },
-  { roleName: 'Marketing', allowedCategoryIds: ['daily-operations', 'marketing-it-admin'], allowedResourceKeys: ['training-academy', 'policies-sops', 'employee-directory', 'forms-requests', 'it-support', 'company-calendar', 'announcements'], canAccessClientOnboarding: false, canAccessCaregiverOnboarding: false, isAdminRole: false },
-  { roleName: 'Management', allowedCategoryIds: ['daily-operations', 'hr-payroll-accounting', 'insurance-payer-portals', 'compliance-regulatory', 'marketing-it-admin', 'acma-medical-transport'], allowedResourceKeys: ['training-academy', 'policies-sops', 'employee-directory', 'forms-requests', 'it-support', 'company-calendar', 'announcements'], canAccessClientOnboarding: true, canAccessCaregiverOnboarding: true, isAdminRole: true },
-  { roleName: 'IT', allowedCategoryIds: ['daily-operations', 'hr-payroll-accounting', 'insurance-payer-portals', 'compliance-regulatory', 'marketing-it-admin', 'acma-medical-transport'], allowedResourceKeys: ['training-academy', 'policies-sops', 'employee-directory', 'forms-requests', 'it-support', 'company-calendar', 'announcements'], canAccessClientOnboarding: true, canAccessCaregiverOnboarding: true, isAdminRole: true },
-  { roleName: 'ACMA Staff', allowedCategoryIds: ['daily-operations', 'acma-medical-transport'], allowedResourceKeys: ['training-academy', 'policies-sops', 'employee-directory', 'forms-requests', 'it-support', 'company-calendar', 'announcements'], canAccessClientOnboarding: false, canAccessCaregiverOnboarding: false, isAdminRole: false }
+  {
+    roleName: 'Admin',
+    allowedCategoryIds: [
+      'daily-operations',
+      'hr-payroll-accounting',
+      'insurance-payer-portals',
+      'compliance-regulatory',
+      'marketing-it-admin',
+      'acma-medical-transport',
+      'billing-authorizations',
+      'sop',
+      'rn-files'
+    ],
+    allowedResourceKeys: [
+      'training-academy',
+      'policies-sops',
+      'employee-directory',
+      'forms-requests',
+      'it-support',
+      'company-calendar',
+      'announcements'
+    ],
+    canAccessClientOnboarding: true,
+    canAccessCaregiverOnboarding: true,
+    isAdminRole: true
+  },
+  {
+    roleName: 'Office Staff',
+    allowedCategoryIds: [
+      'daily-operations',
+      'hr-payroll-accounting',
+      'insurance-payer-portals',
+      'compliance-regulatory',
+      'billing-authorizations',
+      'sop',
+      'rn-files'
+    ],
+    allowedResourceKeys: [
+      'training-academy',
+      'policies-sops',
+      'employee-directory',
+      'forms-requests',
+      'it-support',
+      'company-calendar',
+      'announcements'
+    ],
+    canAccessClientOnboarding: true,
+    canAccessCaregiverOnboarding: true,
+    isAdminRole: false
+  },
+  {
+    roleName: 'Virtual Staff',
+    allowedCategoryIds: [
+      'daily-operations',
+      'insurance-payer-portals',
+      'billing-authorizations',
+      'sop',
+      'rn-files'
+    ],
+    allowedResourceKeys: [
+      'training-academy',
+      'policies-sops',
+      'employee-directory',
+      'forms-requests',
+      'it-support',
+      'company-calendar',
+      'announcements'
+    ],
+    canAccessClientOnboarding: true,
+    canAccessCaregiverOnboarding: false,
+    isAdminRole: false
+  }
 ];
 
 export const SEED_CULTURE = {
