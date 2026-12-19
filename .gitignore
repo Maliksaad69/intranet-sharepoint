@@ -21,10 +21,10 @@ out
 # Build generated files
 dist
 **/dist
-lib
-lib-dts
-lib-commonjs
-lib-esm
+/lib
+/lib-dts
+/lib-commonjs
+/lib-esm
 jest-output
 release
 solution
