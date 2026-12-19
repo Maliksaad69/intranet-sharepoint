@@ -52,7 +52,7 @@ ON CONFLICT ("key") DO UPDATE SET
   "isEnabled" = true,
   "updatedAt" = NOW();
 
--- 2. Grant visibility to appropriate roles in RoleGroup
+-- 2. Grant visibility to roles in RoleGroup
 UPDATE public."RoleGroup"
 SET "allowedCategoryKeys" = (
   SELECT ARRAY(
@@ -62,16 +62,7 @@ SET "allowedCategoryKeys" = (
   )
 ),
 "updatedAt" = NOW()
-WHERE "name" IN ('Management', 'IT', 'Office Staff', 'Billing', 'Intake', 'Scheduling', 'Virtual Staff', 'Virtual Assistants');
-
-UPDATE public."RoleGroup"
-SET "allowedCategoryKeys" = (
-  SELECT ARRAY(
-    SELECT DISTINCT unnest("allowedCategoryKeys" || ARRAY['sop'])
-  )
-),
-"updatedAt" = NOW()
-WHERE "name" IN ('HR', 'Marketing', 'ACMA Staff');
+WHERE "name" IN ('Admin', 'Office Staff', 'Virtual Staff');
 
 -- 3. Application Links for Billing & Authorizations, SOP, and RN Files
 INSERT INTO public."Application" (

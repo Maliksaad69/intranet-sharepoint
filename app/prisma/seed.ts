@@ -35,9 +35,23 @@ async function main(): Promise<void> {
     });
   }
 
-  // 2. Seed Default Admin & Staff Users
-  const adminRole = await prisma.roleGroup.findUniqueOrThrow({ where: { name: 'Management' } });
+  // 2. Seed Default Admin & Staff Users (and clean up any legacy roles)
+  const adminRole = await prisma.roleGroup.findUniqueOrThrow({ where: { name: 'Admin' } });
   const staffRole = await prisma.roleGroup.findUniqueOrThrow({ where: { name: 'Office Staff' } });
+
+  // Reassign any users on removed legacy roles before deleting those roles
+  const allowedRoleNames = ['Admin', 'Office Staff', 'Virtual Staff'];
+  const legacyRoles = await prisma.roleGroup.findMany({
+    where: { name: { notIn: allowedRoleNames } }
+  });
+  for (const legacy of legacyRoles) {
+    const targetRoleId = legacy.isAdminRole ? adminRole.id : staffRole.id;
+    await prisma.user.updateMany({
+      where: { roleId: legacy.id },
+      data: { roleId: targetRoleId }
+    });
+    await prisma.roleGroup.delete({ where: { id: legacy.id } });
+  }
 
   const adminPasswordHash = await argon2.hash('BEAdmin!2026');
   const staffPasswordHash = await argon2.hash('BEStaff!2026');
