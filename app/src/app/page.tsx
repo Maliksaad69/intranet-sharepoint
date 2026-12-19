@@ -55,8 +55,8 @@ const CAREGIVER_CATEGORIES = [
 
 export default function HomePage() {
   const [authState, setAuthState] = useState<'loading' | 'login' | 'authenticated'>('loading');
-  const [loginEmail, setLoginEmail] = useState('admin@besolutionshomecare.com');
-  const [loginPassword, setLoginPassword] = useState('BEAdmin!2026');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
 
   const [currentUser, setCurrentUser] = useState<IApiUser | null>(null);
@@ -208,6 +208,7 @@ export default function HomePage() {
                 className="erc-search-input"
                 style={{ paddingLeft: 12, marginTop: 4 }}
                 type="email"
+                placeholder="name@besolutionshomecare.com"
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
                 required
@@ -219,6 +220,7 @@ export default function HomePage() {
                 className="erc-search-input"
                 style={{ paddingLeft: 12, marginTop: 4 }}
                 type="password"
+                placeholder="Enter your password"
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
                 required
@@ -228,21 +230,6 @@ export default function HomePage() {
               <Lock size={15} /> Sign In
             </button>
           </form>
-
-          <div
-            style={{
-              marginTop: 16,
-              padding: 12,
-              borderRadius: 6,
-              background: '#F4F5F6',
-              fontSize: 12,
-              color: '#475569'
-            }}
-          >
-            <strong>Seeded Dev Accounts:</strong>
-            <div>Admin: admin@besolutionshomecare.com / BEAdmin!2026</div>
-            <div>Staff: staff@besolutionshomecare.com / BEStaff!2026</div>
-          </div>
         </div>
       </div>
     );
