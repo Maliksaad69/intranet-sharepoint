@@ -104,7 +104,16 @@ export function AdminPanel({
 
   useEffect(() => {
     void loadAdminData();
+    const interval = window.setInterval(() => {
+      apiClient
+        .listUsers()
+        .then(setUsers)
+        .catch(() => undefined);
+    }, 10000);
+    return () => window.clearInterval(interval);
   }, []);
+
+  const onlineCount = users.filter((u) => u.isOnline).length;
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -280,7 +289,7 @@ export function AdminPanel({
               className={`view-tab ${tab === t ? 'active' : ''}`}
               onClick={() => setTab(t)}
             >
-              {t === 'users' && 'Users'}
+              {t === 'users' && `Users (${onlineCount} online)`}
               {t === 'links' && 'Application Links'}
               {t === 'culture' && 'Mission & Values'}
               {t === 'announcements' && 'Announcements'}
@@ -344,14 +353,48 @@ export function AdminPanel({
           </form>
 
           <div className="culture-card">
-            <h3 style={{ marginTop: 0 }}>Existing Users ({users.length})</h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 8, flexWrap: 'wrap' }}>
+              <h3 style={{ margin: 0 }}>Existing Users ({users.length})</h3>
+              <span
+                style={{
+                  fontSize: 12,
+                  fontWeight: 700,
+                  padding: '3px 10px',
+                  borderRadius: 999,
+                  backgroundColor: onlineCount > 0 ? '#DCFCE7' : '#F4F5F6',
+                  color: onlineCount > 0 ? '#15803D' : '#64748B'
+                }}
+              >
+                ● {onlineCount} Online Now
+              </span>
+            </div>
+            <div style={{ fontSize: 11, color: '#64748B', marginBottom: 10 }}>
+              Live status refreshes automatically every 10 seconds.
+            </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 360, overflowY: 'auto' }}>
               {users.map((u) => (
                 <div key={u.id} className="app-row">
                   <div>
-                    <strong>{u.fullName}</strong> ({u.role?.name})
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <strong>{u.fullName}</strong> ({u.role?.name})
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          padding: '1px 8px',
+                          borderRadius: 999,
+                          backgroundColor: u.isOnline ? '#DCFCE7' : '#F4F5F6',
+                          color: u.isOnline ? '#15803D' : '#64748B'
+                        }}
+                      >
+                        {u.isOnline ? '● Online' : '● Offline'}
+                      </span>
+                    </div>
                     <div style={{ fontSize: 12, color: '#64748B' }}>
                       {u.email} • {u.isActive ? 'Active' : 'Disabled'}
+                      {u.lastSeenAt
+                        ? ` • Last seen ${new Date(u.lastSeenAt).toLocaleString()}`
+                        : ' • Never logged in'}
                     </div>
                   </div>
                   <button

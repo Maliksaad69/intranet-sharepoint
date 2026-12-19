@@ -101,6 +101,15 @@ export default function HomePage() {
 
   useEffect(() => {
     if (authState !== 'authenticated') return;
+    apiClient.heartbeat().catch(() => undefined);
+    const interval = window.setInterval(() => {
+      apiClient.heartbeat().catch(() => undefined);
+    }, 20000);
+    return () => window.clearInterval(interval);
+  }, [authState]);
+
+  useEffect(() => {
+    if (authState !== 'authenticated') return;
     if (activePage !== 'client-onboarding' && activePage !== 'caregiver-onboarding') return;
     const center = activePage === 'client-onboarding' ? 'ClientOnboarding' : 'CaregiverOnboarding';
     setDocError(null);
