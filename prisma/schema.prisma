@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model RoleGroup {
+  id                           String   @id @default(cuid())
+  name                         String   @unique
+  allowedCategoryKeys          String[]
+  allowedResourceKeys          String[]
+  canAccessClientOnboarding    Boolean  @default(false)
+  canAccessCaregiverOnboarding Boolean  @default(false)
+  isAdminRole                  Boolean  @default(false)
+  users                        User[]
+  createdAt                    DateTime @default(now())
+  updatedAt                    DateTime @updatedAt
+}
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  fullName     String
+  passwordHash String
+  isActive     Boolean        @default(true)
+  roleId       String
+  role         RoleGroup      @relation(fields: [roleId], references: [id])
+  favorites    UserFavorite[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+}
+
+model Category {
+  id                String        @id @default(cuid())
+  key               String        @unique
+  name              String
+  description       String        @default("")
+  iconName          String        @default("Shield")
+  sortOrder         Int           @default(1)
+  isDefaultExpanded Boolean       @default(false)
+  isEnabled         Boolean       @default(true)
+  applications      Application[]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+}
+
+model Application {
+  id           String         @id @default(cuid())
+  key          String         @unique
+  name         String
+  categoryKey  String
+  category     Category       @relation(fields: [categoryKey], references: [key], onDelete: Cascade)
+  url          String         @default("")
+  isPendingUrl Boolean        @default(false)
+  pendingNote  String         @default("")
+  description  String         @default("")
+  iconName     String         @default("Globe")
+  logoUrl      String         @default("")
+  sortOrder    Int            @default(1)
+  isEnabled    Boolean        @default(true)
+  isExternal   Boolean        @default(true)
+  favorites    UserFavorite[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+}
+
+model UserFavorite {
+  id            String      @id @default(cuid())
+  userId        String
+  applicationId String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+
+  @@unique([userId, applicationId])
+}
+
+model Announcement {
+  id               String   @id @default(cuid())
+  title            String
+  shortDescription String
+  fullBody         String   @default("")
+  publishedDate    String
+  authorName       String
+  thumbnailUrl     String   @default("")
+  linkUrl          String   @default("")
+  isPinned         Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model CultureContent {
+  id              String   @id @default(cuid())
+  missionTitle    String   @default("Our Mission")
+  missionText     String
+  visionTitle     String   @default("Our Vision")
+  visionText      String
+  coreValuesTitle String   @default("Our Core Values")
+  coreValuesJson  Json
+  isPlaceholder   Boolean  @default(true)
+  updatedBy       String   @default("System")
+  updatedAt       DateTime @updatedAt
+}
+
+model EmployeeResource {
+  id               String   @id @default(cuid())
+  key              String   @unique
+  title            String
+  description      String   @default("")
+  url              String   @default("")
+  isPlaceholderUrl Boolean  @default(true)
+  iconName         String   @default("Link")
+  sortOrder        Int      @default(1)
+  isExternal       Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model DocumentTemplate {
+  id             String   @id @default(cuid())
+  center         String
+  category       String
+  title          String
+  requiredStatus String   @default("Required")
+  version        String   @default("1.0")
+  owner          String   @default("Administration")
+  approvalDate   String   @default("Pending Upload")
+  sortOrder      Int      @default(1)
+  isRetired      Boolean  @default(false)
+  fileUrl        String   @default("")
+  onlineFormUrl  String   @default("")
+  secureSendUrl  String   @default("")
+  eSignUrl       String   @default("")
+  notes          String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}

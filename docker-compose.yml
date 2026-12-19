@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: be_homecare_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: be_admin
+      POSTGRES_PASSWORD: be_dev_password_change_me
+      POSTGRES_DB: be_homecare_erc
+    ports:
+      - "5433:5432"
+    volumes:
+      - be_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  be_postgres_data:
