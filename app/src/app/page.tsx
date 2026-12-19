@@ -131,6 +131,22 @@ export default function HomePage() {
     setAuthState('login');
   };
 
+  const openDailyOperations = () => {
+    setActivePage('home');
+    setViewMode('all');
+    setExpandedCategories((prev) => {
+      const next = new Set(prev);
+      next.add('daily-operations');
+      return next;
+    });
+    window.setTimeout(() => {
+      const el = document.getElementById('category-daily-operations');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 50);
+  };
+
   const toggleFavorite = async (appId: string) => {
     const res = await apiClient.toggleFavorite(appId);
     setFavoriteIds(new Set(res.favoriteAppIds));
@@ -324,6 +340,13 @@ export default function HomePage() {
               onClick={() => setActivePage('home')}
             >
               <Home size={15} /> Homepage
+            </button>
+            <button
+              type="button"
+              className="erc-nav-btn"
+              onClick={openDailyOperations}
+            >
+              <Shield size={15} /> Daily Operations &amp; Communication
             </button>
             <button
               type="button"
@@ -540,7 +563,12 @@ export default function HomePage() {
                     if (normalizedQuery && apps.length === 0) return null;
                     const isExpanded = normalizedQuery ? true : expandedCategories.has(cat.key);
                     return (
-                      <div key={cat.key} className="cat-box">
+                      <div
+                        key={cat.key}
+                        id={`category-${cat.key}`}
+                        className="cat-box"
+                        style={{ scrollMarginTop: 120 }}
+                      >
                         <button
                           type="button"
                           className="cat-header"
