@@ -35,8 +35,8 @@ export async function GET() {
   return NextResponse.json({
     user,
     categories,
-    applications: applications.filter((a) => a.name.toLowerCase() !== 'asana'),
-    favoriteAppIds: favorites.map((f) => f.applicationId),
+    applications: applications.filter((a: { name: string }) => a.name.toLowerCase() !== 'asana'),
+    favoriteAppIds: favorites.map((f: { applicationId: string }) => f.applicationId),
     culture,
     announcements,
     resources
