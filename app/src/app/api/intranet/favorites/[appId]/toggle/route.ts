@@ -26,5 +26,7 @@ export async function POST(
     select: { applicationId: true }
   });
 
-  return NextResponse.json({ favoriteAppIds: updated.map((f) => f.applicationId) });
+  return NextResponse.json({
+    favoriteAppIds: updated.map((f: { applicationId: string }) => f.applicationId)
+  });
 }
