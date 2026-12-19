@@ -1,25 +1,20 @@
 import { PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
 import {
-  DEFAULT_APPLICATIONS,
-  DEFAULT_CATEGORIES,
-  DEFAULT_ROLE_MAPPINGS
-} from '../../src/webparts/employeeResourceCenter/data/defaultApplications';
-import {
-  DEFAULT_CULTURE_CONTENT,
-  DEFAULT_EMPLOYEE_RESOURCES,
-  SAMPLE_ANNOUNCEMENTS
-} from '../../src/webparts/employeeResourceCenter/data/defaultCulture';
-import {
-  DEFAULT_CAREGIVER_ONBOARDING_DOCUMENTS,
-  DEFAULT_CLIENT_ONBOARDING_DOCUMENTS
-} from '../../src/webparts/employeeResourceCenter/data/defaultDocuments';
+  SEED_ANNOUNCEMENTS,
+  SEED_APPLICATIONS,
+  SEED_CATEGORIES,
+  SEED_CULTURE,
+  SEED_DOCUMENTS,
+  SEED_RESOURCES,
+  SEED_ROLES
+} from './seedData';
 
 const prisma = new PrismaClient();
 
 async function main(): Promise<void> {
   // 1. Seed Role Groups
-  for (const role of DEFAULT_ROLE_MAPPINGS) {
+  for (const role of SEED_ROLES) {
     await prisma.roleGroup.upsert({
       where: { name: role.roleName },
       update: {
@@ -40,7 +35,7 @@ async function main(): Promise<void> {
     });
   }
 
-  // 2. Seed Default Admin & Sample Staff Users (no Microsoft account required)
+  // 2. Seed Default Admin & Staff Users
   const adminRole = await prisma.roleGroup.findUniqueOrThrow({ where: { name: 'Management' } });
   const staffRole = await prisma.roleGroup.findUniqueOrThrow({ where: { name: 'Office Staff' } });
 
@@ -72,12 +67,12 @@ async function main(): Promise<void> {
   });
 
   // 3. Seed Categories
-  for (const cat of DEFAULT_CATEGORIES) {
+  for (const cat of SEED_CATEGORIES) {
     await prisma.category.upsert({
       where: { key: cat.id },
       update: {
         name: cat.name,
-        description: cat.description || '',
+        description: cat.description,
         iconName: cat.iconName,
         sortOrder: cat.sortOrder,
         isDefaultExpanded: cat.isDefaultExpanded,
@@ -86,7 +81,7 @@ async function main(): Promise<void> {
       create: {
         key: cat.id,
         name: cat.name,
-        description: cat.description || '',
+        description: cat.description,
         iconName: cat.iconName,
         sortOrder: cat.sortOrder,
         isDefaultExpanded: cat.isDefaultExpanded,
@@ -95,20 +90,20 @@ async function main(): Promise<void> {
     });
   }
 
-  // 4. Seed Applications (Asana strictly excluded)
-  for (const app of DEFAULT_APPLICATIONS) {
+  // 4. Seed Applications (Asana excluded)
+  for (const app of SEED_APPLICATIONS) {
     if (app.name.toLowerCase() === 'asana') continue;
     await prisma.application.upsert({
       where: { key: app.id },
       update: {
         name: app.name,
         categoryKey: app.categoryId,
-        url: app.url || '',
+        url: app.url,
         isPendingUrl: Boolean(app.isPendingUrl),
         pendingNote: app.pendingNote || '',
-        description: app.description || '',
+        description: app.description,
         iconName: app.iconName,
-        logoUrl: app.logoUrl || '',
+        logoUrl: '',
         sortOrder: app.sortOrder,
         isEnabled: app.isEnabled,
         isExternal: app.isExternal
@@ -117,12 +112,12 @@ async function main(): Promise<void> {
         key: app.id,
         name: app.name,
         categoryKey: app.categoryId,
-        url: app.url || '',
+        url: app.url,
         isPendingUrl: Boolean(app.isPendingUrl),
         pendingNote: app.pendingNote || '',
-        description: app.description || '',
+        description: app.description,
         iconName: app.iconName,
-        logoUrl: app.logoUrl || '',
+        logoUrl: '',
         sortOrder: app.sortOrder,
         isEnabled: app.isEnabled,
         isExternal: app.isExternal
@@ -130,62 +125,64 @@ async function main(): Promise<void> {
     });
   }
 
-  // 5. Seed / Update Culture Content with real B&E Home Care data
+  // 5. Seed Culture Content
   const existingCulture = await prisma.cultureContent.findFirst();
   if (existingCulture) {
     await prisma.cultureContent.update({
       where: { id: existingCulture.id },
       data: {
-        missionTitle: DEFAULT_CULTURE_CONTENT.missionTitle,
-        missionText: DEFAULT_CULTURE_CONTENT.missionText,
-        visionTitle: DEFAULT_CULTURE_CONTENT.visionTitle,
-        visionText: DEFAULT_CULTURE_CONTENT.visionText,
-        coreValuesTitle: DEFAULT_CULTURE_CONTENT.coreValuesTitle,
-        coreValuesJson: DEFAULT_CULTURE_CONTENT.coreValues as unknown as object,
-        isPlaceholder: false,
+        missionTitle: SEED_CULTURE.missionTitle,
+        missionText: SEED_CULTURE.missionText,
+        visionTitle: SEED_CULTURE.visionTitle,
+        visionText: SEED_CULTURE.visionText,
+        coreValuesTitle: SEED_CULTURE.coreValuesTitle,
+        coreValuesJson: SEED_CULTURE.coreValues as unknown as object,
+        isPlaceholder: SEED_CULTURE.isPlaceholder,
         updatedBy: 'B&E Home Care Administration'
       }
     });
   } else {
     await prisma.cultureContent.create({
       data: {
-        missionTitle: DEFAULT_CULTURE_CONTENT.missionTitle,
-        missionText: DEFAULT_CULTURE_CONTENT.missionText,
-        visionTitle: DEFAULT_CULTURE_CONTENT.visionTitle,
-        visionText: DEFAULT_CULTURE_CONTENT.visionText,
-        coreValuesTitle: DEFAULT_CULTURE_CONTENT.coreValuesTitle,
-        coreValuesJson: DEFAULT_CULTURE_CONTENT.coreValues as unknown as object,
-        isPlaceholder: false,
+        missionTitle: SEED_CULTURE.missionTitle,
+        missionText: SEED_CULTURE.missionText,
+        visionTitle: SEED_CULTURE.visionTitle,
+        visionText: SEED_CULTURE.visionText,
+        coreValuesTitle: SEED_CULTURE.coreValuesTitle,
+        coreValuesJson: SEED_CULTURE.coreValues as unknown as object,
+        isPlaceholder: SEED_CULTURE.isPlaceholder,
         updatedBy: 'B&E Home Care Administration'
       }
     });
   }
 
-  // 6. Seed / Refresh Announcements
-  await prisma.announcement.deleteMany();
-  for (const ann of SAMPLE_ANNOUNCEMENTS) {
-    await prisma.announcement.create({
-      data: {
-        title: ann.title,
-        shortDescription: ann.shortDescription,
-        fullBody: ann.fullBody || '',
-        publishedDate: ann.publishedDate,
-        authorName: ann.authorName,
-        thumbnailUrl: ann.thumbnailUrl || '',
-        linkUrl: ann.linkUrl || '',
-        isPinned: Boolean(ann.isPinned)
-      }
-    });
+  // 6. Seed Announcements
+  const existingAnnCount = await prisma.announcement.count();
+  if (existingAnnCount === 0) {
+    for (const ann of SEED_ANNOUNCEMENTS) {
+      await prisma.announcement.create({
+        data: {
+          title: ann.title,
+          shortDescription: ann.shortDescription,
+          fullBody: ann.fullBody,
+          publishedDate: ann.publishedDate,
+          authorName: ann.authorName,
+          thumbnailUrl: '',
+          linkUrl: '',
+          isPinned: ann.isPinned
+        }
+      });
+    }
   }
 
-  // 7. Seed / Update Employee Resources
-  for (const res of DEFAULT_EMPLOYEE_RESOURCES) {
+  // 7. Seed Employee Resources
+  for (const res of SEED_RESOURCES) {
     await prisma.employeeResource.upsert({
       where: { key: res.key },
       update: {
         title: res.title,
         description: res.description,
-        url: res.url || '',
+        url: res.url,
         isPlaceholderUrl: res.isPlaceholderUrl,
         iconName: res.iconName,
         sortOrder: res.sortOrder,
@@ -195,7 +192,7 @@ async function main(): Promise<void> {
         key: res.key,
         title: res.title,
         description: res.description,
-        url: res.url || '',
+        url: res.url,
         isPlaceholderUrl: res.isPlaceholderUrl,
         iconName: res.iconName,
         sortOrder: res.sortOrder,
@@ -207,24 +204,9 @@ async function main(): Promise<void> {
   // 8. Seed Document Templates
   const existingDocCount = await prisma.documentTemplate.count();
   if (existingDocCount === 0) {
-    const allDocs = [
-      ...DEFAULT_CLIENT_ONBOARDING_DOCUMENTS,
-      ...DEFAULT_CAREGIVER_ONBOARDING_DOCUMENTS
-    ];
-    for (const doc of allDocs) {
+    for (const doc of SEED_DOCUMENTS) {
       await prisma.documentTemplate.create({
-        data: {
-          center: doc.center,
-          category: doc.category,
-          title: doc.title,
-          requiredStatus: doc.requiredStatus,
-          version: doc.version,
-          owner: doc.owner,
-          approvalDate: doc.approvalDate,
-          sortOrder: doc.sortOrder,
-          isRetired: doc.isRetired,
-          notes: doc.notes || ''
-        }
+        data: doc
       });
     }
   }
