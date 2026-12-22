@@ -573,7 +573,7 @@ export function AdminPanel({
 
       {tab === 'culture' && cultureForm && (
         <form onSubmit={(e) => void handleSaveCulture(e)} className="culture-card">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <label style={{ fontSize: 13 }}>
               <input
                 type="checkbox"
@@ -584,26 +584,138 @@ export function AdminPanel({
               />{' '}
               Mark as placeholder wording
             </label>
+
             <label>
-              <strong>Mission</strong>
+              <strong>Mission Heading</strong>
+              <input
+                className="erc-search-input"
+                style={{ paddingLeft: 12, marginTop: 4 }}
+                type="text"
+                value={cultureForm.missionTitle}
+                onChange={(e) => setCultureForm({ ...cultureForm, missionTitle: e.target.value })}
+              />
+            </label>
+            <label>
+              <strong>Mission Statement</strong>
               <textarea
                 className="erc-search-input"
-                style={{ paddingLeft: 12, minHeight: 80 }}
+                style={{ paddingLeft: 12, minHeight: 80, marginTop: 4 }}
                 value={cultureForm.missionText}
                 onChange={(e) => setCultureForm({ ...cultureForm, missionText: e.target.value })}
               />
             </label>
+
             <label>
-              <strong>Vision</strong>
+              <strong>Vision Heading</strong>
+              <input
+                className="erc-search-input"
+                style={{ paddingLeft: 12, marginTop: 4 }}
+                type="text"
+                value={cultureForm.visionTitle}
+                onChange={(e) => setCultureForm({ ...cultureForm, visionTitle: e.target.value })}
+              />
+            </label>
+            <label>
+              <strong>Vision Statement</strong>
               <textarea
                 className="erc-search-input"
-                style={{ paddingLeft: 12, minHeight: 80 }}
+                style={{ paddingLeft: 12, minHeight: 80, marginTop: 4 }}
                 value={cultureForm.visionText}
                 onChange={(e) => setCultureForm({ ...cultureForm, visionText: e.target.value })}
               />
             </label>
+
+            <div style={{ borderTop: '1px solid #DDE2E5', paddingTop: 14 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 10, flexWrap: 'wrap' }}>
+                <label style={{ flex: 1, minWidth: 220 }}>
+                  <strong>Core Values Section Heading</strong>
+                  <input
+                    className="erc-search-input"
+                    style={{ paddingLeft: 12, marginTop: 4 }}
+                    type="text"
+                    value={cultureForm.coreValuesTitle}
+                    onChange={(e) =>
+                      setCultureForm({ ...cultureForm, coreValuesTitle: e.target.value })
+                    }
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ marginTop: 18 }}
+                  onClick={() =>
+                    setCultureForm({
+                      ...cultureForm,
+                      coreValuesJson: [
+                        ...cultureForm.coreValuesJson,
+                        { id: `cv-${Date.now()}`, title: '', description: '' }
+                      ]
+                    })
+                  }
+                >
+                  + Add Core Value
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {cultureForm.coreValuesJson.map((cv, idx) => (
+                  <div
+                    key={cv.id}
+                    style={{
+                      border: '1px solid #DDE2E5',
+                      borderRadius: 6,
+                      padding: 12,
+                      background: '#F4F5F6',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 8
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                      <strong style={{ fontSize: 13, color: '#1975AA' }}>Value #{idx + 1}</strong>
+                      <button
+                        type="button"
+                        className="btn-outline"
+                        onClick={() =>
+                          setCultureForm({
+                            ...cultureForm,
+                            coreValuesJson: cultureForm.coreValuesJson.filter((_, i) => i !== idx)
+                          })
+                        }
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    <input
+                      className="erc-search-input"
+                      style={{ paddingLeft: 12 }}
+                      type="text"
+                      placeholder="Core Value Title"
+                      value={cv.title}
+                      onChange={(e) => {
+                        const updated = [...cultureForm.coreValuesJson];
+                        updated[idx] = { ...cv, title: e.target.value };
+                        setCultureForm({ ...cultureForm, coreValuesJson: updated });
+                      }}
+                    />
+                    <textarea
+                      className="erc-search-input"
+                      style={{ paddingLeft: 12, minHeight: 60 }}
+                      placeholder="Core Value Description"
+                      value={cv.description}
+                      onChange={(e) => {
+                        const updated = [...cultureForm.coreValuesJson];
+                        updated[idx] = { ...cv, description: e.target.value };
+                        setCultureForm({ ...cultureForm, coreValuesJson: updated });
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
             <button type="submit" className="btn-primary" style={{ alignSelf: 'flex-start' }}>
-              Save Culture Content
+              Save Mission, Vision &amp; Values
             </button>
           </div>
         </form>
