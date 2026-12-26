@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
 import {
   apiClient,
   type IApiAnnouncement,
@@ -57,6 +58,7 @@ export function AdminPanel({
   });
 
   const [cultureForm, setCultureForm] = useState<IApiCulture | null>(culture);
+  const [savedField, setSavedField] = useState<string | null>(null);
   const [annForm, setAnnForm] = useState({
     title: '',
     shortDescription: '',
@@ -138,7 +140,7 @@ export function AdminPanel({
       setNewUserEmail('');
       setNewUserName('');
       setNewUserPassword('');
-      setStatus({ type: 'ok', text: 'User created in PostgreSQL.' });
+      setStatus({ type: 'ok', text: 'User created successfully.' });
       await loadAdminData();
     } catch (err) {
       setStatus({ type: 'err', text: err instanceof Error ? err.message : 'Failed to create user.' });
@@ -197,17 +199,23 @@ export function AdminPanel({
     }
   };
 
+  const saveCultureField = async (nextCulture: IApiCulture, fieldKey: string, label: string) => {
+    setStatus(null);
+    try {
+      await apiClient.updateCulture(nextCulture);
+      setSavedField(fieldKey);
+      window.setTimeout(() => setSavedField((cur) => (cur === fieldKey ? null : cur)), 2000);
+      setStatus({ type: 'ok', text: `Saved ${label}.` });
+      await onRefresh();
+    } catch (err) {
+      setStatus({ type: 'err', text: err instanceof Error ? err.message : `Failed to save ${label}.` });
+    }
+  };
+
   const handleSaveCulture = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!cultureForm) return;
-    setStatus(null);
-    try {
-      await apiClient.updateCulture(cultureForm);
-      setStatus({ type: 'ok', text: 'Updated Mission, Vision & Core Values in PostgreSQL.' });
-      await onRefresh();
-    } catch (err) {
-      setStatus({ type: 'err', text: err instanceof Error ? err.message : 'Failed to update culture content.' });
-    }
+    await saveCultureField(cultureForm, 'all', 'Mission, Vision & Core Values');
   };
 
   const handleCreateAnnouncement = async (e: React.FormEvent) => {
@@ -223,7 +231,7 @@ export function AdminPanel({
         authorName: 'B&E Home Care Administration',
         isPinned: false
       });
-      setStatus({ type: 'ok', text: 'Published announcement to PostgreSQL.' });
+      setStatus({ type: 'ok', text: 'Announcement published successfully.' });
       await onRefresh();
     } catch (err) {
       setStatus({ type: 'err', text: err instanceof Error ? err.message : 'Failed to publish announcement.' });
@@ -296,7 +304,7 @@ export function AdminPanel({
       <div className="section-header">
         <div>
           <h1 className="section-title" style={{ fontSize: 24 }}>
-            PostgreSQL Admin Center
+            Admin Center
           </h1>
           <p className="section-sub">
             Manage users, roles, application links, culture content, announcements, resources, and onboarding documents.
@@ -578,71 +586,132 @@ export function AdminPanel({
               <input
                 type="checkbox"
                 checked={cultureForm.isPlaceholder}
-                onChange={(e) =>
-                  setCultureForm({ ...cultureForm, isPlaceholder: e.target.checked })
-                }
+                onChange={(e) => {
+                  const next = { ...cultureForm, isPlaceholder: e.target.checked };
+                  setCultureForm(next);
+                  void saveCultureField(next, 'placeholder', 'placeholder flag');
+                }}
               />{' '}
               Mark as placeholder wording
             </label>
 
-            <label>
+            <div>
               <strong>Mission Heading</strong>
-              <input
-                className="erc-search-input"
-                style={{ paddingLeft: 12, marginTop: 4 }}
-                type="text"
-                value={cultureForm.missionTitle}
-                onChange={(e) => setCultureForm({ ...cultureForm, missionTitle: e.target.value })}
-              />
-            </label>
-            <label>
+              <div style={{ display: 'flex', gap: 8, marginTop: 4, alignItems: 'center' }}>
+                <input
+                  className="erc-search-input"
+                  style={{ paddingLeft: 12, flex: 1 }}
+                  type="text"
+                  value={cultureForm.missionTitle}
+                  onChange={(e) => setCultureForm({ ...cultureForm, missionTitle: e.target.value })}
+                />
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ padding: '8px 10px', background: savedField === 'missionTitle' ? '#15803D' : undefined, borderColor: savedField === 'missionTitle' ? '#15803D' : undefined }}
+                  title="Save Mission Heading"
+                  aria-label="Save Mission Heading"
+                  onClick={() => void saveCultureField(cultureForm, 'missionTitle', 'Mission Heading')}
+                >
+                  <Check size={16} />
+                </button>
+              </div>
+            </div>
+            <div>
               <strong>Mission Statement</strong>
-              <textarea
-                className="erc-search-input"
-                style={{ paddingLeft: 12, minHeight: 80, marginTop: 4 }}
-                value={cultureForm.missionText}
-                onChange={(e) => setCultureForm({ ...cultureForm, missionText: e.target.value })}
-              />
-            </label>
+              <div style={{ display: 'flex', gap: 8, marginTop: 4, alignItems: 'flex-start' }}>
+                <textarea
+                  className="erc-search-input"
+                  style={{ paddingLeft: 12, minHeight: 80, flex: 1 }}
+                  value={cultureForm.missionText}
+                  onChange={(e) => setCultureForm({ ...cultureForm, missionText: e.target.value })}
+                />
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ padding: '8px 10px', background: savedField === 'missionText' ? '#15803D' : undefined, borderColor: savedField === 'missionText' ? '#15803D' : undefined }}
+                  title="Save Mission Statement"
+                  aria-label="Save Mission Statement"
+                  onClick={() => void saveCultureField(cultureForm, 'missionText', 'Mission Statement')}
+                >
+                  <Check size={16} />
+                </button>
+              </div>
+            </div>
 
-            <label>
+            <div>
               <strong>Vision Heading</strong>
-              <input
-                className="erc-search-input"
-                style={{ paddingLeft: 12, marginTop: 4 }}
-                type="text"
-                value={cultureForm.visionTitle}
-                onChange={(e) => setCultureForm({ ...cultureForm, visionTitle: e.target.value })}
-              />
-            </label>
-            <label>
+              <div style={{ display: 'flex', gap: 8, marginTop: 4, alignItems: 'center' }}>
+                <input
+                  className="erc-search-input"
+                  style={{ paddingLeft: 12, flex: 1 }}
+                  type="text"
+                  value={cultureForm.visionTitle}
+                  onChange={(e) => setCultureForm({ ...cultureForm, visionTitle: e.target.value })}
+                />
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ padding: '8px 10px', background: savedField === 'visionTitle' ? '#15803D' : undefined, borderColor: savedField === 'visionTitle' ? '#15803D' : undefined }}
+                  title="Save Vision Heading"
+                  aria-label="Save Vision Heading"
+                  onClick={() => void saveCultureField(cultureForm, 'visionTitle', 'Vision Heading')}
+                >
+                  <Check size={16} />
+                </button>
+              </div>
+            </div>
+            <div>
               <strong>Vision Statement</strong>
-              <textarea
-                className="erc-search-input"
-                style={{ paddingLeft: 12, minHeight: 80, marginTop: 4 }}
-                value={cultureForm.visionText}
-                onChange={(e) => setCultureForm({ ...cultureForm, visionText: e.target.value })}
-              />
-            </label>
+              <div style={{ display: 'flex', gap: 8, marginTop: 4, alignItems: 'flex-start' }}>
+                <textarea
+                  className="erc-search-input"
+                  style={{ paddingLeft: 12, minHeight: 80, flex: 1 }}
+                  value={cultureForm.visionText}
+                  onChange={(e) => setCultureForm({ ...cultureForm, visionText: e.target.value })}
+                />
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ padding: '8px 10px', background: savedField === 'visionText' ? '#15803D' : undefined, borderColor: savedField === 'visionText' ? '#15803D' : undefined }}
+                  title="Save Vision Statement"
+                  aria-label="Save Vision Statement"
+                  onClick={() => void saveCultureField(cultureForm, 'visionText', 'Vision Statement')}
+                >
+                  <Check size={16} />
+                </button>
+              </div>
+            </div>
 
             <div style={{ borderTop: '1px solid #DDE2E5', paddingTop: 14 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 10, flexWrap: 'wrap' }}>
-                <label style={{ flex: 1, minWidth: 220 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 10, gap: 10, flexWrap: 'wrap' }}>
+                <div style={{ flex: 1, minWidth: 220 }}>
                   <strong>Core Values Section Heading</strong>
-                  <input
-                    className="erc-search-input"
-                    style={{ paddingLeft: 12, marginTop: 4 }}
-                    type="text"
-                    value={cultureForm.coreValuesTitle}
-                    onChange={(e) =>
-                      setCultureForm({ ...cultureForm, coreValuesTitle: e.target.value })
-                    }
-                  />
-                </label>
+                  <div style={{ display: 'flex', gap: 8, marginTop: 4, alignItems: 'center' }}>
+                    <input
+                      className="erc-search-input"
+                      style={{ paddingLeft: 12, flex: 1 }}
+                      type="text"
+                      value={cultureForm.coreValuesTitle}
+                      onChange={(e) =>
+                        setCultureForm({ ...cultureForm, coreValuesTitle: e.target.value })
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      style={{ padding: '8px 10px', background: savedField === 'coreValuesTitle' ? '#15803D' : undefined, borderColor: savedField === 'coreValuesTitle' ? '#15803D' : undefined }}
+                      title="Save Core Values Heading"
+                      aria-label="Save Core Values Heading"
+                      onClick={() => void saveCultureField(cultureForm, 'coreValuesTitle', 'Core Values Heading')}
+                    >
+                      <Check size={16} />
+                    </button>
+                  </div>
+                </div>
                 <button
                   type="button"
                   className="btn-outline"
-                  style={{ marginTop: 18 }}
                   onClick={() =>
                     setCultureForm({
                       ...cultureForm,
@@ -673,18 +742,32 @@ export function AdminPanel({
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                       <strong style={{ fontSize: 13, color: '#1975AA' }}>Value #{idx + 1}</strong>
-                      <button
-                        type="button"
-                        className="btn-outline"
-                        onClick={() =>
-                          setCultureForm({
-                            ...cultureForm,
-                            coreValuesJson: cultureForm.coreValuesJson.filter((_, i) => i !== idx)
-                          })
-                        }
-                      >
-                        Remove
-                      </button>
+                      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                        <button
+                          type="button"
+                          className="btn-primary"
+                          style={{ padding: '6px 10px', background: savedField === cv.id ? '#15803D' : undefined, borderColor: savedField === cv.id ? '#15803D' : undefined }}
+                          title={`Save Value #${idx + 1}`}
+                          aria-label={`Save Value #${idx + 1}`}
+                          onClick={() => void saveCultureField(cultureForm, cv.id, `Value #${idx + 1}`)}
+                        >
+                          <Check size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-outline"
+                          onClick={() => {
+                            const next = {
+                              ...cultureForm,
+                              coreValuesJson: cultureForm.coreValuesJson.filter((_, i) => i !== idx)
+                            };
+                            setCultureForm(next);
+                            void saveCultureField(next, 'removed', `removal of Value #${idx + 1}`);
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </div>
                     </div>
                     <input
                       className="erc-search-input"
@@ -713,10 +796,6 @@ export function AdminPanel({
                 ))}
               </div>
             </div>
-
-            <button type="submit" className="btn-primary" style={{ alignSelf: 'flex-start' }}>
-              Save Mission, Vision &amp; Values
-            </button>
           </div>
         </form>
       )}
