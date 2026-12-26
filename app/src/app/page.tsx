@@ -270,7 +270,7 @@ export default function HomePage() {
     <div className="erc-root">
       <div className="preview-banner">
         <span>
-          B&amp;E Home Care Intranet (Next.js + PostgreSQL) • Signed in as {currentUser?.email} ({userRoleName})
+          B&amp;E Home Care Intranet • Signed in as {currentUser?.email} ({userRoleName})
         </span>
         <button
           type="button"
@@ -954,7 +954,7 @@ export default function HomePage() {
         </div>
         <div className="footer-bottom">
           <span>&copy; {new Date().getFullYear()} B&amp;E Home Care. All rights reserved.</span>
-          <span>Single Next.js + PostgreSQL Application</span>
+          <span>B&amp;E Home Care Employee Resource Center</span>
         </div>
       </footer>
     </div>
