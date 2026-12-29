@@ -36,7 +36,7 @@ import {
 } from '@/lib/apiClient';
 import { AdminPanel } from '@/components/AdminPanel';
 
-type PageView = 'home' | 'client-onboarding' | 'caregiver-onboarding' | 'management-kpi' | 'admin';
+type PageView = 'home' | 'client-onboarding' | 'caregiver-onboarding' | 'admin';
 
 const CLIENT_CATEGORIES = [
   'Client Agreement Forms',
@@ -153,6 +153,22 @@ export default function HomePage() {
     });
     window.setTimeout(() => {
       const el = document.getElementById('category-daily-operations');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 50);
+  };
+
+  const openManagementKpi = () => {
+    setActivePage('home');
+    setViewMode('all');
+    setExpandedCategories((prev) => {
+      const next = new Set(prev);
+      next.add('management-kpi');
+      return next;
+    });
+    window.setTimeout(() => {
+      const el = document.getElementById('category-management-kpi');
       if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
@@ -377,8 +393,8 @@ export default function HomePage() {
             {(canAccessAdmin || categories.some((c) => c.key === 'management-kpi')) && (
               <button
                 type="button"
-                className={`erc-nav-btn ${activePage === 'management-kpi' ? 'active' : ''}`}
-                onClick={() => setActivePage('management-kpi')}
+                className="erc-nav-btn"
+                onClick={openManagementKpi}
               >
                 <BarChart3 size={15} /> Management KPI
               </button>
@@ -902,92 +918,6 @@ export default function HomePage() {
                 }
               )}
             </div>
-          </section>
-        )}
-
-        {activePage === 'management-kpi' && (
-          <section className="section-card">
-            <div className="section-header">
-              <div>
-                <h1 className="section-title" style={{ fontSize: 24 }}>
-                  Management KPI
-                </h1>
-                <p className="section-sub">
-                  Executive dashboards, operational metrics, and management KPI reports.
-                </p>
-              </div>
-              {canAccessAdmin && (
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={() => setActivePage('admin')}
-                >
-                  <Settings size={15} /> Manage KPI Links
-                </button>
-              )}
-            </div>
-
-            {(() => {
-              const kpiApps = applications.filter((a) => a.categoryKey === 'management-kpi');
-              if (kpiApps.length === 0) {
-                return (
-                  <div
-                    style={{
-                      padding: 28,
-                      textAlign: 'center',
-                      border: '1px dashed #DDE2E5',
-                      borderRadius: 10,
-                      color: '#64748B',
-                      fontSize: 14
-                    }}
-                  >
-                    No Management KPI links have been added yet.
-                    {canAccessAdmin && (
-                      <div style={{ marginTop: 8 }}>
-                        Go to <strong>Admin Panel → Application Links</strong> and choose category{' '}
-                        <strong>Management KPI</strong> to add links here.
-                      </div>
-                    )}
-                  </div>
-                );
-              }
-              return (
-                <div className="app-grid">
-                  {kpiApps.map((app) => (
-                    <div key={app.id} className="app-row">
-                      <div>
-                        {app.url && !app.isPendingUrl ? (
-                          <a
-                            href={app.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="app-link"
-                          >
-                            {app.name} <ExternalLink size={12} />
-                          </a>
-                        ) : (
-                          <span style={{ fontWeight: 600, fontSize: 14 }}>
-                            {app.name} <span className="pending-badge">URL Pending Confirmation</span>
-                          </span>
-                        )}
-                        <div style={{ fontSize: 12, color: '#64748B' }}>
-                          {app.description}
-                          {app.pendingNote ? ` • ${app.pendingNote}` : ''}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className={`star-btn ${favoriteIds.has(app.id) ? 'active' : ''}`}
-                        onClick={() => void toggleFavorite(app.id)}
-                        aria-label={`Toggle favorite for ${app.name}`}
-                      >
-                        <Star size={16} fill={favoriteIds.has(app.id) ? '#F39A32' : 'none'} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              );
-            })()}
           </section>
         )}
 

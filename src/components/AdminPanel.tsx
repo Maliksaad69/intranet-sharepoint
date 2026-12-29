@@ -486,6 +486,9 @@ export function AdminPanel({
                     {c.name}
                   </option>
                 ))}
+                {!categories.some((c) => c.key === 'management-kpi') && (
+                  <option value="management-kpi">Management KPI</option>
+                )}
               </select>
               <input
                 className="erc-search-input"

@@ -36,6 +36,29 @@ export async function POST(req: Request) {
     );
   }
 
+  if (body.categoryKey === 'management-kpi') {
+    await prisma.category.upsert({
+      where: { key: 'management-kpi' },
+      update: {},
+      create: {
+        key: 'management-kpi',
+        name: 'Management KPI',
+        description: 'Executive dashboards, operational metrics, and management KPI reports.',
+        iconName: 'BarChart4',
+        sortOrder: 10,
+        isDefaultExpanded: false,
+        isEnabled: true
+      }
+    });
+    const adminRole = await prisma.roleGroup.findUnique({ where: { name: 'Admin' } });
+    if (adminRole && !adminRole.allowedCategoryKeys.includes('management-kpi')) {
+      await prisma.roleGroup.update({
+        where: { id: adminRole.id },
+        data: { allowedCategoryKeys: [...adminRole.allowedCategoryKeys, 'management-kpi'] }
+      });
+    }
+  }
+
   const key =
     body.key?.trim() ||
     `${body.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`;
