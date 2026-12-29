@@ -52,15 +52,6 @@ export const SEED_CATEGORIES = [
     sortOrder: 6,
     isDefaultExpanded: false,
     isEnabled: true
-  },
-  {
-    id: 'management-kpi',
-    name: 'Management KPI',
-    description: 'Executive dashboards, operational metrics, and management KPI reports.',
-    iconName: 'BarChart4',
-    sortOrder: 10,
-    isDefaultExpanded: false,
-    isEnabled: true
   }
 ];
 
@@ -125,8 +116,7 @@ export const SEED_ROLES = [
       'acma-medical-transport',
       'billing-authorizations',
       'sop',
-      'rn-files',
-      'management-kpi'
+      'rn-files'
     ],
     allowedResourceKeys: [
       'training-academy',
